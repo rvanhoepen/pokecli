@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"github.com/rvanhoepen/pokedex/internal/pokeapi"
 )
 
 type App struct {
-	input    io.Reader
-	output   io.Writer
-	commands map[string]cliCommand
+	input       io.Reader
+	output      io.Writer
+	commands    map[string]cliCommand
+	currentPage int
 }
 
 type cliCommand struct {
@@ -29,8 +32,9 @@ func main() {
 
 func NewApp(input io.Reader, output io.Writer) *App {
 	app := &App{
-		input:  input,
-		output: output,
+		input:       input,
+		output:      output,
+		currentPage: 1,
 	}
 
 	app.commands = map[string]cliCommand{
@@ -43,6 +47,16 @@ func NewApp(input io.Reader, output io.Writer) *App {
 			name:        "help",
 			description: "Displays a help message",
 			callback:    commandHelp,
+		},
+		"map": {
+			name:        "map",
+			description: "Next list of areas",
+			callback:    commandMap,
+		},
+		"mapb": {
+			name:        "map",
+			description: "Previous list of areas",
+			callback:    commandMapBack,
 		},
 	}
 
@@ -100,5 +114,39 @@ func commandHelp(app *App) error {
 	for _, v := range app.commands {
 		fmt.Fprintf(app.output, "%s: %s\n", v.name, v.description)
 	}
+	return nil
+}
+
+func commandMap(app *App) error {
+	locations, err := pokeapi.GetLocations(app.currentPage)
+	if err != nil {
+		return err
+	}
+
+	for _, location := range locations {
+		fmt.Fprintln(app.output, location)
+	}
+
+	app.currentPage++
+	return nil
+}
+
+func commandMapBack(app *App) error {
+	previousPage := app.currentPage - 2
+	if previousPage < 1 {
+		fmt.Fprintln(app.output, "you're on the first page")
+		return nil
+	}
+
+	locations, err := pokeapi.GetLocations(previousPage)
+	if err != nil {
+		return err
+	}
+
+	for _, location := range locations {
+		fmt.Fprintln(app.output, location)
+	}
+
+	app.currentPage = previousPage + 1
 	return nil
 }
