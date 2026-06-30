@@ -1,0 +1,21 @@
+# Binaries
+pokedex
+*.exe
+*.test
+
+# Go build/test output
+coverage.out
+coverage.html
+c.out
+
+# Logs
+*.log
+
+# Local editor/OS files
+.DS_Store
+.idea/
+.vscode/
+
+# Temporary files
+tmp/
+*.tmp
