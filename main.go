@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/rvanhoepen/pokedex/internal/pokeapi"
 )
@@ -15,6 +16,7 @@ type App struct {
 	output      io.Writer
 	commands    map[string]cliCommand
 	currentPage int
+	api         *pokeapi.Client
 }
 
 type cliCommand struct {
@@ -35,6 +37,7 @@ func NewApp(input io.Reader, output io.Writer) *App {
 		input:       input,
 		output:      output,
 		currentPage: 1,
+		api:         pokeapi.NewClient(5 * time.Minute),
 	}
 
 	app.commands = map[string]cliCommand{
@@ -54,7 +57,7 @@ func NewApp(input io.Reader, output io.Writer) *App {
 			callback:    commandMap,
 		},
 		"mapb": {
-			name:        "map",
+			name:        "mapb",
 			description: "Previous list of areas",
 			callback:    commandMapBack,
 		},
@@ -63,15 +66,11 @@ func NewApp(input io.Reader, output io.Writer) *App {
 	return app
 }
 
-func getCommands() map[string]cliCommand {
-	return map[string]cliCommand{}
-}
-
 func (app *App) run() {
 	scanner := bufio.NewScanner(app.input)
 
 	for {
-		fmt.Print("Pokedex > ")
+		fmt.Fprint(app.output, "Pokedex > ")
 
 		if !scanner.Scan() {
 			return
@@ -118,7 +117,7 @@ func commandHelp(app *App) error {
 }
 
 func commandMap(app *App) error {
-	locations, err := pokeapi.GetLocations(app.currentPage)
+	locations, err := app.api.GetLocations(app.currentPage)
 	if err != nil {
 		return err
 	}
@@ -138,7 +137,7 @@ func commandMapBack(app *App) error {
 		return nil
 	}
 
-	locations, err := pokeapi.GetLocations(previousPage)
+	locations, err := app.api.GetLocations(previousPage)
 	if err != nil {
 		return err
 	}
