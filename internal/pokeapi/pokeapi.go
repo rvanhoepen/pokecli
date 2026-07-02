@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/rvanhoepen/pokedex/internal/pokecache"
+	"github.com/rvanhoepen/pokedex/internal/pokedex"
 )
 
 type Client struct {
@@ -113,6 +114,40 @@ func (c *Client) GetPokemonInArea(area string) ([]string, error) {
 	}
 
 	return parseDetailOutput(response), nil
+}
+
+func (c *Client) GetPokemon(name string) (pokedex.Pokemon, error) {
+	fullUrl := c.baseUrl + "pokemon/" + name + "/"
+
+	cached, ok := c.cache.Get(fullUrl)
+	if ok {
+		var pokemon pokedex.Pokemon
+		if err := json.Unmarshal(cached, &pokemon); err != nil {
+			return pokedex.Pokemon{}, err
+		}
+	}
+
+	res, err := c.client.Get(fullUrl)
+	if err != nil {
+		return pokedex.Pokemon{}, err
+	}
+
+	defer res.Body.Close()
+
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return pokedex.Pokemon{}, err
+	}
+
+	c.cache.Add(fullUrl, body)
+
+	var pokemon pokedex.Pokemon
+
+	if err := json.Unmarshal(body, &pokemon); err != nil {
+		return pokedex.Pokemon{}, err
+	}
+
+	return pokemon, nil
 }
 
 func parseListOutput(response LocationAreaListResponse) []string {

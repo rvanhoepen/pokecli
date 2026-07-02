@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rvanhoepen/pokedex/internal/pokeapi"
+	"github.com/rvanhoepen/pokedex/internal/pokedex"
 )
 
 type App struct {
@@ -17,6 +18,7 @@ type App struct {
 	commands    map[string]cliCommand
 	currentPage int
 	api         *pokeapi.Client
+	pokedex     *pokedex.Pokedex
 }
 
 type cliCommand struct {
@@ -66,6 +68,11 @@ func NewApp(input io.Reader, output io.Writer) *App {
 			description: "Find Pokemon in a region",
 			callback:    commandExplore,
 		},
+		"catch": {
+			name:        "catch",
+			description: "Try catching a Pokemon in the wild",
+			callback:    commandCatch,
+		},
 	}
 
 	return app
@@ -92,7 +99,7 @@ func (app *App) run() {
 		command, ok := app.commands[commandName]
 		if !ok {
 			// fmt.Fprintf(app.output, "Unknown command: %s\n", commandName)
-			fmt.Fprintf(app.output, "Unknown command")
+			fmt.Fprintf(app.output, "Unknown command\n")
 			continue
 		}
 
@@ -173,6 +180,30 @@ func commandExplore(app *App, args []string) error {
 
 	for _, pokemon := range pokemon {
 		fmt.Fprintf(app.output, " - %s\n", pokemon)
+	}
+
+	return nil
+}
+
+func commandCatch(app *App, args []string) error {
+	if len(args) == 0 {
+		return errors.New("you must provide a pokemon name")
+	}
+
+	name := args[0]
+
+	fmt.Fprintf(app.output, "Throwing a Pokeball at %s...\n", name)
+
+	pokemon, err := app.api.GetPokemon(name)
+	if err != nil {
+		return err
+	}
+	caught := app.pokedex.Catch(pokemon)
+
+	if caught {
+		fmt.Fprintf(app.output, "%s was caught!\n", pokemon.Name)
+	} else {
+		fmt.Fprintf(app.output, "%s escaped!\n", pokemon.Name)
 	}
 
 	return nil
