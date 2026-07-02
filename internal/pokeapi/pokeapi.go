@@ -41,7 +41,7 @@ func NewClient(cacheInterval time.Duration) *Client {
 	return &Client{
 		cache:   pokecache.NewCache(cacheInterval),
 		client:  &http.Client{},
-		baseUrl: "https://pokeapi.com/api/v2/",
+		baseUrl: "https://pokeapi.co/api/v2/",
 	}
 }
 

@@ -15,7 +15,7 @@ func TestExitCommand(t *testing.T) {
 	app.commands["exit"] = cliCommand{
 		name:        "exit",
 		description: "Exit the Pokedex",
-		callback: func(app *App) error {
+		callback: func(app *App, _ []string) error {
 			called = true
 			return nil
 		},
@@ -47,7 +47,7 @@ func TestHelpInput(t *testing.T) {
 	app.commands["help"] = cliCommand{
 		name:        "help",
 		description: "Displays a help message",
-		callback: func(app *App) error {
+		callback: func(app *App, _ []string) error {
 			called = true
 			return nil
 		},

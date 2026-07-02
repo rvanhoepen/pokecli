@@ -22,7 +22,7 @@ type App struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(app *App) error
+	callback    func(app *App, args []string) error
 }
 
 var errExit = errors.New("exit")
@@ -61,6 +61,11 @@ func NewApp(input io.Reader, output io.Writer) *App {
 			description: "Previous list of areas",
 			callback:    commandMapBack,
 		},
+		"explore": {
+			name:        "explore",
+			description: "Find Pokemon in a region",
+			callback:    commandExplore,
+		},
 	}
 
 	return app
@@ -82,6 +87,7 @@ func (app *App) run() {
 		}
 
 		commandName := parsedInput[0]
+		args := parsedInput[1:]
 
 		command, ok := app.commands[commandName]
 		if !ok {
@@ -90,7 +96,7 @@ func (app *App) run() {
 			continue
 		}
 
-		err := command.callback(app)
+		err := command.callback(app, args)
 		if err == errExit {
 			return
 		}
@@ -100,12 +106,12 @@ func (app *App) run() {
 	}
 }
 
-func commandExit(app *App) error {
+func commandExit(app *App, _ []string) error {
 	fmt.Fprintln(app.output, "Closing the Pokedex... Goodbye!")
 	return errExit
 }
 
-func commandHelp(app *App) error {
+func commandHelp(app *App, _ []string) error {
 	fmt.Fprintln(app.output, "Welcome to the Pokedex!")
 	fmt.Fprintln(app.output, "Usage")
 	fmt.Fprintln(app.output)
@@ -116,7 +122,7 @@ func commandHelp(app *App) error {
 	return nil
 }
 
-func commandMap(app *App) error {
+func commandMap(app *App, _ []string) error {
 	locations, err := app.api.GetLocations(app.currentPage)
 	if err != nil {
 		return err
@@ -130,7 +136,7 @@ func commandMap(app *App) error {
 	return nil
 }
 
-func commandMapBack(app *App) error {
+func commandMapBack(app *App, _ []string) error {
 	previousPage := app.currentPage - 2
 	if previousPage < 1 {
 		fmt.Fprintln(app.output, "you're on the first page")
@@ -147,5 +153,27 @@ func commandMapBack(app *App) error {
 	}
 
 	app.currentPage = previousPage + 1
+	return nil
+}
+
+func commandExplore(app *App, args []string) error {
+	if len(args) == 0 {
+		return errors.New("you must provide an area name")
+	}
+
+	area := args[0]
+
+	pokemon, err := app.api.GetPokemonInArea(area)
+	if err != nil {
+		return err
+	}
+
+	fmt.Fprintf(app.output, "Exploring %s...\n", area)
+	fmt.Fprintln(app.output, "Found Pokemon:")
+
+	for _, pokemon := range pokemon {
+		fmt.Fprintf(app.output, " - %s\n", pokemon)
+	}
+
 	return nil
 }
