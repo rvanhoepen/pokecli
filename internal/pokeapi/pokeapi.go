@@ -11,10 +11,12 @@ import (
 )
 
 type Client struct {
-	cache *pokecache.Cache
+	cache   *pokecache.Cache
+	baseUrl string
+	client  *http.Client
 }
 
-type LocationAreaResponse struct {
+type LocationAreaListResponse struct {
 	Count    int    `json:"count"`
 	Next     string `json:"next"`
 	Previous string `json:"previous"`
@@ -24,25 +26,38 @@ type LocationAreaResponse struct {
 	} `json:"results"`
 }
 
+type LocationAreaDetailResponse struct {
+	ID                int    `json:"id"`
+	Name              string `json:"name"`
+	PokemonEncounters []struct {
+		Pokemon struct {
+			Name string `json:"name"`
+			URL  string `json:"url"`
+		} `json:"pokemon"`
+	} `json:"pokemon_encounters"`
+}
+
 func NewClient(cacheInterval time.Duration) *Client {
 	return &Client{
-		cache: pokecache.NewCache(cacheInterval),
+		cache:   pokecache.NewCache(cacheInterval),
+		client:  &http.Client{},
+		baseUrl: "https://pokeapi.com/api/v2/",
 	}
 }
 
 func (c *Client) GetLocations(page int) ([]string, error) {
-	fullUrl := "https://pokeapi.co/api/v2/location-area/?offset=" + strconv.Itoa((page-1)*20) + "&limit=20"
+	fullUrl := c.baseUrl + "location-area/?offset=" + strconv.Itoa((page-1)*20) + "&limit=20"
 
 	cached, ok := c.cache.Get(fullUrl)
 	if ok {
-		var locationAreaResponse LocationAreaResponse
-		if err := json.Unmarshal(cached, &locationAreaResponse); err != nil {
+		var response LocationAreaListResponse
+		if err := json.Unmarshal(cached, &response); err != nil {
 			return nil, err
 		}
-		return parseOutput(locationAreaResponse), nil
+		return parseListOutput(response), nil
 	}
 
-	res, err := http.Get(fullUrl)
+	res, err := c.client.Get(fullUrl)
 	if err != nil {
 		return []string{}, err
 	}
@@ -51,25 +66,70 @@ func (c *Client) GetLocations(page int) ([]string, error) {
 
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
-		return nil, err
+		return []string{}, err
 	}
 
 	c.cache.Add(fullUrl, body)
 
-	var locationAreaResponse LocationAreaResponse
+	var response LocationAreaListResponse
 
-	if err := json.Unmarshal(body, &locationAreaResponse); err != nil {
-		return nil, err
+	if err := json.Unmarshal(body, &response); err != nil {
+		return []string{}, err
 	}
 
-	return parseOutput(locationAreaResponse), nil
+	return parseListOutput(response), nil
 }
 
-func parseOutput(locationAreaResponse LocationAreaResponse) []string {
+func (c *Client) GetPokemonInArea(area string) ([]string, error) {
+	fullUrl := c.baseUrl + "location-area/" + area + "/"
+
+	cached, ok := c.cache.Get(fullUrl)
+	if ok {
+		var response LocationAreaDetailResponse
+		if err := json.Unmarshal(cached, &response); err != nil {
+			return nil, err
+		}
+		return parseDetailOutput(response), nil
+	}
+
+	res, err := c.client.Get(fullUrl)
+	if err != nil {
+		return []string{}, err
+	}
+
+	defer res.Body.Close()
+
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return []string{}, err
+	}
+
+	c.cache.Add(fullUrl, body)
+
+	var response LocationAreaDetailResponse
+
+	if err := json.Unmarshal(body, &response); err != nil {
+		return []string{}, err
+	}
+
+	return parseDetailOutput(response), nil
+}
+
+func parseListOutput(response LocationAreaListResponse) []string {
 	names := []string{}
 
-	for _, location := range locationAreaResponse.Results {
+	for _, location := range response.Results {
 		names = append(names, location.Name)
+	}
+
+	return names
+}
+
+func parseDetailOutput(response LocationAreaDetailResponse) []string {
+	names := []string{}
+
+	for _, encounters := range response.PokemonEncounters {
+		names = append(names, encounters.Pokemon.Name)
 	}
 
 	return names
