@@ -40,7 +40,7 @@ func NewApp(input io.Reader, output io.Writer) *App {
 		output:      output,
 		currentPage: 1,
 		api:         pokeapi.NewClient(5 * time.Minute),
-		pokedex:     pokedex.NewPokedex(),
+		pokedex:     pokedex.New(),
 	}
 
 	app.commands = map[string]cliCommand{
@@ -78,6 +78,11 @@ func NewApp(input io.Reader, output io.Writer) *App {
 			name:        "inspect",
 			description: "Inspect a caught Pokemon",
 			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "List out Pokemon in Pokedex",
+			callback:    commandPokedex,
 		},
 	}
 
@@ -208,6 +213,7 @@ func commandCatch(app *App, args []string) error {
 
 	if caught {
 		fmt.Fprintf(app.output, "%s was caught!\n", pokemon.Name)
+		fmt.Fprint(app.output, "You may now inspect it with the inspect command.\n")
 	} else {
 		fmt.Fprintf(app.output, "%s escaped!\n", pokemon.Name)
 	}
@@ -229,5 +235,18 @@ func commandInspect(app *App, args []string) error {
 	}
 
 	fmt.Fprintf(app.output, "%s", pokemon)
+	return nil
+}
+
+func commandPokedex(app *App, _ []string) error {
+	list := app.pokedex.ListNames()
+	if len(list) == 0 {
+		fmt.Fprintf(app.output, "oops, no Pokemon yet!\n")
+		return nil
+	}
+	fmt.Fprint(app.output, "Your Pokedex:\n")
+	for _, pokemon := range list {
+		fmt.Fprintf(app.output, " - %s\n", pokemon)
+	}
 	return nil
 }

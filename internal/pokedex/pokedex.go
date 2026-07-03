@@ -22,14 +22,14 @@ type Pokemon struct {
 		Type struct {
 			Name string `json:"name"`
 		} `json:"type"`
-	}
+	} `json:"types"`
 }
 
 type Pokedex struct {
 	pokemon map[string]Pokemon
 }
 
-func NewPokedex() *Pokedex {
+func New() *Pokedex {
 	return &Pokedex{
 		pokemon: make(map[string]Pokemon),
 	}
@@ -69,4 +69,25 @@ func (p *Pokedex) Get(name string) (Pokemon, bool) {
 		return Pokemon{}, false
 	}
 	return pokemon, true
+}
+
+func (p *Pokedex) List() []Pokemon {
+	result := make([]Pokemon, 0)
+
+	for _, pokemon := range p.pokemon {
+		result = append(result, pokemon)
+	}
+
+	return result
+}
+
+func (p *Pokedex) ListNames() []string {
+	list := p.List()
+	result := make([]string, len(list))
+
+	for i, pokemon := range list {
+		result[i] = pokemon.Name
+	}
+
+	return result
 }
