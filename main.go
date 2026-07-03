@@ -8,8 +8,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/rvanhoepen/pokedex/internal/pokeapi"
-	"github.com/rvanhoepen/pokedex/internal/pokedex"
+	"github.com/rvanhoepen/pokecli/internal/pokeapi"
+	"github.com/rvanhoepen/pokecli/internal/pokedex"
 )
 
 type App struct {

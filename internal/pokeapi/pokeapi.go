@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/rvanhoepen/pokedex/internal/pokecache"
-	"github.com/rvanhoepen/pokedex/internal/pokedex"
+	"github.com/rvanhoepen/pokecli/internal/pokecache"
+	"github.com/rvanhoepen/pokecli/internal/pokedex"
 )
 
 type Client struct {

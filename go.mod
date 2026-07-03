@@ -1,3 +1,3 @@
-module github.com/rvanhoepen/pokedex
+module github.com/rvanhoepen/pokecli
 
 go 1.26.3
