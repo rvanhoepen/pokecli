@@ -125,6 +125,7 @@ func (c *Client) GetPokemon(name string) (pokedex.Pokemon, error) {
 		if err := json.Unmarshal(cached, &pokemon); err != nil {
 			return pokedex.Pokemon{}, err
 		}
+		return pokemon, nil
 	}
 
 	res, err := c.client.Get(fullUrl)
