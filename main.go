@@ -40,6 +40,7 @@ func NewApp(input io.Reader, output io.Writer) *App {
 		output:      output,
 		currentPage: 1,
 		api:         pokeapi.NewClient(5 * time.Minute),
+		pokedex:     pokedex.NewPokedex(),
 	}
 
 	app.commands = map[string]cliCommand{
@@ -72,6 +73,11 @@ func NewApp(input io.Reader, output io.Writer) *App {
 			name:        "catch",
 			description: "Try catching a Pokemon in the wild",
 			callback:    commandCatch,
+		},
+		"inspect": {
+			name:        "inspect",
+			description: "Inspect a caught Pokemon",
+			callback:    commandInspect,
 		},
 	}
 
@@ -206,5 +212,22 @@ func commandCatch(app *App, args []string) error {
 		fmt.Fprintf(app.output, "%s escaped!\n", pokemon.Name)
 	}
 
+	return nil
+}
+
+func commandInspect(app *App, args []string) error {
+	if len(args) == 0 {
+		return errors.New("you must provide a pokemon name")
+	}
+
+	name := args[0]
+
+	pokemon, ok := app.pokedex.Get(name)
+	if !ok {
+		fmt.Fprintf(app.output, "you have not caught that pokemon\n")
+		return nil
+	}
+
+	fmt.Fprintf(app.output, "%s", pokemon)
 	return nil
 }
